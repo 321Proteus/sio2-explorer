@@ -1,6 +1,5 @@
 import z from "zod"
 
-
 export const ContestSchema = z.object({
     id: z.string(),
     name: z.string()
@@ -48,3 +47,9 @@ export const FullSubmissionSchema = SubmissionInfoSchema.extend(SubmissionCodeSc
 export type SubmissionCode  = z.infer<typeof SubmissionCodeSchema>;
 export type SubmissionInfo  = z.infer<typeof SubmissionInfoSchema>;
 export type Submission      = z.infer<typeof FullSubmissionSchema>;
+
+export type CommitData = {
+    name: string;
+    path: string;
+    timestamp: Date;
+};

@@ -1,10 +1,11 @@
 import fetchCookie from "fetch-cookie";
 import { CookieJar } from "tough-cookie";
-import { BASE_URL, CONTESTS, DIRNAMES_BY_YEARS } from "./config";
+import { BASE_URL, COMMIT_SEPARATE_DATE, DIRNAMES_BY_YEARS } from "./config";
 import { ContestSchema, ProblemSchema, SubmissionCodeSchema, SubmissionInfoSchema,
-    type Contest, type Problem, type Submission, type SubmissionInfo } from "./types";
+    type Contest, type Problem, type Submission, type SubmissionInfo, type CommitData } from "./types";
 import z from "zod";
 import { generateHeadBlock, parseStatement } from "./format";
+import { $ } from "bun";
 
 const jar = new CookieJar();
 
@@ -180,14 +181,40 @@ async function downloadProblemStatement(contest: Contest, problem: Problem): Pro
 
 }
 
+let commitCounter = 0;
+
+async function commitBuffer(buffer: CommitData[]) {
+    if (!buffer.length) return;
+
+    const isoDate = buffer[0]!.timestamp.toISOString();
+    const names = buffer.map(b => b.name).join(", ");
+    const paths = buffer.map(b => b.path);
+
+    console.log(names, paths);
+
+    await $`git add ${paths}`;
+    await $`git commit -m ${`Added ${names}`}`.env({
+        ...process.env,
+        GIT_AUTHOR_DATE: isoDate,
+        GIT_COMMITTER_DATE: isoDate,
+    });
+
+    commitCounter++;
+
+}
+
 export async function processContest(contest: Contest) {
   
     console.log(`\nProcessing contest "${contest.name}" (ID ${contest.id})`);
 
+    commitCounter = 0;
+    let commitBufferList: CommitData[] = [];
+    let currentDay = "";
+
     const problemList = await fetchProblemList(contest);
     console.log(`✓ Found ${problemList.length} problems`);
 
-    var TEST_LIMIT = 100;
+    // var TEST_LIMIT = 5;
 
     let completed = 0;
     let errors = 0;
@@ -197,7 +224,7 @@ export async function processContest(contest: Contest) {
         `\r  Processing problems [${completed}/${problemList.length}] | Errors: ${errors} | Skipped: ${skips}`
     );
 
-    const processProblem = async (problem: Problem) => {
+    const processProblem = async (problem: Problem): Promise<CommitData | undefined> => {
         try {
 
             const [statement, submList] = await Promise.all([
@@ -214,6 +241,13 @@ export async function processContest(contest: Contest) {
 
                 const content = generateHeadBlock(problem, contest, submission) + submission.code;
                 await Bun.write(outPath, content);
+
+                return {
+                    name: problem.name,
+                    path: outPath,
+                    timestamp: submission.date
+                };
+
             } else skips++;
 
         } catch (err) {
@@ -227,19 +261,49 @@ export async function processContest(contest: Contest) {
     }
 
     const POOL_SIZE = 8;
+    const tasks: Promise<CommitData | undefined>[] = [];
     const pool: Promise<void>[] = [];
 
     for (const problem of problemList) {
-        if (!TEST_LIMIT--) break;
-        const promise = processProblem(problem).then(() => {
-            pool.splice(pool.indexOf(promise), 1);
+
+        // if (TEST_LIMIT-- <= 0) break;
+        const task = processProblem(problem);
+        tasks.push(task);
+
+        const worker = task.then(() => {
+            pool.splice(pool.indexOf(worker), 1);
         });
-        pool.push(promise);
+        pool.push(worker);
 
         if (pool.length >= POOL_SIZE) await Promise.race(pool);
     }
 
-    await Promise.all(pool);
-    console.log(`\n✓ Completed contest "${contest.name}"!`);
+    const all = await Promise.all(tasks);
+    const valid = all.filter((res): res is CommitData => res !== undefined);
+    valid.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+    for (const item of valid) {
+
+        if (!COMMIT_SEPARATE_DATE) {
+            await commitBuffer([item]);
+            continue;
+        }
+
+        const day = item.timestamp.toISOString().split("T")[0]!;
+        if (currentDay !== "" && day != currentDay) {
+            await commitBuffer(commitBufferList);
+            commitBufferList = [];
+        }
+
+        commitBufferList.push(item);
+        currentDay = day;
+
+    }
+
+    if (COMMIT_SEPARATE_DATE && commitBufferList.length > 0) {
+        await commitBuffer(commitBufferList);
+    }
+
+    console.log(`\n✓ Completed contest "${contest.name}" with ${completed-errors-skips} files archived and ${commitCounter} commits tracked!`);
 
 }

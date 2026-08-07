@@ -6,8 +6,8 @@
  */
 export const CONTESTS: string[] = [
   "lo8_1a_2022_23",
-  "do-matury-po-90",
   "lo8_2a_2023_24",
+  "do-matury-po-90",
 ];
 
 /**

@@ -15,7 +15,9 @@ async function main() {
         process.exit(1);
     }
 
-    const selectedContests = (await fetchContests()).filter(c => CONTESTS.includes(c.id));
+    const selectedContests = (await fetchContests())
+        .filter(c => CONTESTS.includes(c.id))
+        .sort((a, b) => CONTESTS.indexOf(a.id) - CONTESTS.indexOf(b.id));
 
     for (const c of selectedContests) try {
         await processContest(c);

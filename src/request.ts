@@ -252,7 +252,12 @@ export async function processContest(contest: Contest) {
 
         } catch (err) {
             errors++;
-            if (err instanceof Error) console.error(`\n  Error during ${problem.name}:`, err.cause);
+            if (err instanceof Error) {
+                console.error(`\n  Error during ${problem.name}:`, err.cause);
+                if (err.cause == 429) {
+                    throw new Error("Rate limit exceeded, stopping. Try again in a few hours", { cause: "ratelimit" });
+                }
+            }
         } finally {
             completed++;
             updateProgress();

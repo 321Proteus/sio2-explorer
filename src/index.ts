@@ -23,6 +23,7 @@ async function main() {
         await processContest(c);
     } catch (err) {
         console.error(err);
+        if (err instanceof Error && err.cause == "ratelimit") break;
     }
 
 }

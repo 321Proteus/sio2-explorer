@@ -1,0 +1,18 @@
+# dependencies (bun install)
+node_modules
+
+# output
+dist
+*.tgz
+
+# env files and configs
+.env
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# lockfiles
+bun.lock

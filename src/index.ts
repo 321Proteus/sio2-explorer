@@ -1,0 +1,31 @@
+import { BASE_URL, CONTESTS } from "./config.js";
+import { processContest, login, verifyAuth, fetchContests } from "./request.js"
+
+async function main() {
+    console.log("=== SIO2 Explorer ===\n");
+    console.log(`API Base URL: ${BASE_URL}`);
+    console.log(`Configured contests: ${CONTESTS.join(", ")}`);
+
+    if (!await login()) {
+        throw new Error("Login failed");
+    }
+
+    if (!verifyAuth()) {
+        console.error("\nAuthentication failed, exiting...");
+        process.exit(1);
+    }
+
+    const selectedContests = (await fetchContests()).filter(c => CONTESTS.includes(c.id));
+
+    for (const c of selectedContests) try {
+        await processContest(c);
+    } catch (err) {
+        console.error(err);
+    }
+
+}
+
+main().catch(error => {
+    console.error("Fatal error:", error);
+    process.exit(1);
+});

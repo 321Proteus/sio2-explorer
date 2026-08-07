@@ -192,12 +192,12 @@ async function commitBuffer(buffer: CommitData[]) {
 
     console.log(names, paths);
 
-    await $`git add ${paths}`;
+    await $`git add ${paths}`.quiet();
     await $`git commit -m ${`Added ${names}`}`.env({
         ...process.env,
         GIT_AUTHOR_DATE: isoDate,
         GIT_COMMITTER_DATE: isoDate,
-    });
+    }).quiet();
 
     commitCounter++;
 

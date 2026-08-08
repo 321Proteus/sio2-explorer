@@ -7,6 +7,12 @@
 export const CONTESTS: string[] = [
   "lo8_1a_2022_23",
   "lo8_2a_2023_24",
+  "xvii-tydzien-informatyki-ika",
+  // "3a_2024_25", broken
+  "xviii-tydzien-informatyki-ika",
+  "lo8_4a_2025_26",
+  "lo8_4a_matura_2026",
+  "xix-tydzien-informatyki-ika",
   "do-matury-po-90",
 ];
 

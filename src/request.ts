@@ -191,7 +191,7 @@ async function commitBuffer(buffer: CommitData[]) {
     const names = buffer.map(b => b.name).join(", ");
     const paths = buffer.map(b => b.path);
 
-    console.log(names, paths);
+    // console.log(names, paths);
 
     await $`git add ${paths}`.quiet();
     await $`git commit -m ${`Added ${names}`}`.env({
@@ -311,6 +311,8 @@ export async function processContest(contest: Contest) {
     const all = await Promise.all(tasks);
     const valid = all.filter((res): res is CommitData => res !== undefined);
     valid.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+
+    console.log("  Regenerating commit history");
 
     for (const item of valid) {
 

@@ -2,7 +2,7 @@ import * as cheerio from "cheerio";
 import { COMMENT_FORMAT } from "./config";
 import type { Contest, Problem, Submission } from "./types";
 import { PDFParse } from "pdf-parse";
-import { VerbosityLevel } from 'pdfjs-dist';
+import { VerbosityLevel } from "pdfjs-dist";
 
 /**
  * Extracts text from the statement file buffer
@@ -79,9 +79,14 @@ export function generateHeadBlock(problem: Problem, contest: Contest, submission
     // %stmt special case for indent
     let stmtIndex = fmt.indexOf("%stmt");
     let stmtIndent = "";
-    while (fmt[stmtIndex--] !== '\n') stmtIndent += fmt[stmtIndex];
+    while (fmt[--stmtIndex] !== '\n') stmtIndent += fmt[stmtIndex];
 
-    (placeholders.get("%stmt") as string).replace('\n', '\n' + stmtIndent);
+    placeholders.set("%stmt", (placeholders.get("%stmt") as string)
+        .split('\n')
+        .map(line => stmtIndent+ line)
+        .join('\n')
+        .trim()
+    );
 
     placeholders.forEach((v, k) => fmt = fmt.replaceAll(k, String(v)));
 
@@ -94,4 +99,41 @@ export function generateHeadBlock(problem: Problem, contest: Contest, submission
 
     return out;
 
+}
+
+/**
+ * Parse a generated comment block back into structured data. Used to verify subsequent submissions
+ * When REDOWNLOAD_RETAKES is set to true in the config.
+ * @param text The complete source code containing the comment block
+ * @param lang Programming language identifier
+ * @returns Parsed data from the comment block
+ * @throws If format doesn't match expected structure (e.g. format update)
+ */
+export function parseHeadBlock(text: string, lang: string): {
+    name: string;
+    timestamp: string;
+    score: number;
+} {
+
+    const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const pattern = escapeRegex(COMMENT_FORMAT)
+        .replace(/\r\n|\r|\n/g, '\\s*\\n\\s*')
+        .replace('%fullname', '[^\\n]+') 
+        .replace('%author', '[^\\n]+')
+        .replace('%stmt', '[\\s\\S]*')
+        .replace("%name", "(?<name>.+)")
+        .replace("%timestamp", "(?<timestamp>.+)")
+        .replace("%score", "(?<score>.+)");
+    const parseRegex = new RegExp(pattern);
+    const pm = text.match(parseRegex);
+
+    if (!pm || !pm.groups || !pm.groups.name || !pm.groups.timestamp || !pm.groups.score)
+        throw new Error("Comment format does not match expected structure");
+
+    return {
+        name: pm.groups.name.trim(),
+        timestamp: pm.groups.timestamp.trim(),
+        score: parseInt(pm.groups.score.trim())
+    };
 }

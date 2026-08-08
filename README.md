@@ -20,7 +20,6 @@ Built using the [OIOIOI API docs](https://szkopul.edu.pl/api/docs).
 ## To Do
  - Add more placeholders - plans include `%round`, `%status`, `%submcount`, `%submlimit`
  - Create a simple webserver to browse the problems and commit history
- - Implement redownloading submissions if the newly encountered one has a higher score
 
 ## Contributing
 I wouldn't put this on GitHub if I didn't want you to contribute, no?

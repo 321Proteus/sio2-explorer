@@ -36,6 +36,11 @@ export const DIRNAMES_BY_YEARS: boolean = false;
 export const COMMIT_SEPARATE_DATE: boolean = true;
 
 /**
+ * Whether or not to track subsequent submissions if the later one has higher score. 
+ */
+export const REDOWNLOAD_RETAKES: boolean = true;
+
+/**
  * @name Submission comment format
  * A customizable comment block written at the beginning of every saved submission.
  * 

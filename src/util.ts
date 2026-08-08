@@ -1,20 +1,17 @@
-import { Glob } from "bun";
 import { OUTPUT_DIR } from "./config";
-import path, { parse } from "node:path";
+import { readdir } from "node:fs/promises";
+import type { Contest } from "./types";
+import path from "node:path";
 
-export async function getReadyProblems(contestId: string): Promise<string[]> {
+export async function findProblem(name: string, contest: Contest): Promise<path.ParsedPath | null> {
 
-    const output: string[] = [];
-    const glob = new Glob(`**/*`);
-    const subdir = path.join(OUTPUT_DIR, contestId);
-
+    const dir = `${OUTPUT_DIR}/${contest.id}`;
     try {
-        for await (const file of glob.scan(subdir))
-            output.push(parse(file).name);
-    } catch (err) {
-        return [];
+        const entries = await readdir(dir);
+        const match = entries.find(e => e.startsWith(name));
+        return match ? path.parse(`${dir}/${match}`) : null;
+    } catch (err) { // dir doesnt exist
+        return null;
     }
-
-    return output;        
 
 }

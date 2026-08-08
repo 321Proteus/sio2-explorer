@@ -1,12 +1,12 @@
 import fetchCookie from "fetch-cookie";
 import { CookieJar } from "tough-cookie";
-import { BASE_URL, COMMIT_SEPARATE_DATE, DIRNAMES_BY_YEARS, OUTPUT_DIR } from "./config";
+import { BASE_URL, COMMIT_SEPARATE_DATE, DIRNAMES_BY_YEARS, OUTPUT_DIR, REDOWNLOAD_RETAKES } from "./config";
 import { ContestSchema, ProblemSchema, SubmissionCodeSchema, SubmissionInfoSchema,
     type Contest, type Problem, type Submission, type SubmissionInfo, type CommitData } from "./types";
 import z from "zod";
-import { generateHeadBlock, parseStatement } from "./format";
+import { generateHeadBlock, parseHeadBlock, parseStatement } from "./format";
 import { $ } from "bun";
-import { getReadyProblems } from "./util";
+import { findProblem } from "./util";
 
 const jar = new CookieJar();
 
@@ -216,13 +216,29 @@ export async function processContest(contest: Contest) {
     console.log(`✓ Found ${problemList.length} problems`);
     const originalSize = problemList.length;
 
-    const done = await getReadyProblems(contest.id);
-    problemList = problemList.filter(p => !done.includes(p.name));
-    const filteredSize = problemList.length;
+    const filtered: Problem[] = [];
+
+    for (const p of problemList) {
+        
+        const path = await findProblem(p.name, contest);
+
+        if (!path) {
+            filtered.push(p);
+            continue;
+        }
+
+        const file = Bun.file(`${path.dir}/${path.base}`);
+
+        if (REDOWNLOAD_RETAKES && parseHeadBlock(await file.text(), path.ext).score < (p.score ?? 0)) 
+            filtered.push(p);
+    }
+
+    const filteredSize = filtered.length;
 
     if (filteredSize != originalSize)
-        console.log(`  Skipped ${originalSize-filteredSize} problems because they're already downloaded`);
+        console.log(`  Skipping ${originalSize-filteredSize} already present or unanswered problems`);
 
+    problemList = filtered;
     // var TEST_LIMIT = 5;
 
     let completed = 0;

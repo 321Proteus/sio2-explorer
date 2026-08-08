@@ -1,11 +1,12 @@
 import fetchCookie from "fetch-cookie";
 import { CookieJar } from "tough-cookie";
-import { BASE_URL, COMMIT_SEPARATE_DATE, DIRNAMES_BY_YEARS } from "./config";
+import { BASE_URL, COMMIT_SEPARATE_DATE, DIRNAMES_BY_YEARS, OUTPUT_DIR } from "./config";
 import { ContestSchema, ProblemSchema, SubmissionCodeSchema, SubmissionInfoSchema,
     type Contest, type Problem, type Submission, type SubmissionInfo, type CommitData } from "./types";
 import z from "zod";
 import { generateHeadBlock, parseStatement } from "./format";
 import { $ } from "bun";
+import { getReadyProblems } from "./util";
 
 const jar = new CookieJar();
 
@@ -211,8 +212,16 @@ export async function processContest(contest: Contest) {
     let commitBufferList: CommitData[] = [];
     let currentDay = "";
 
-    const problemList = await fetchProblemList(contest);
+    let problemList = await fetchProblemList(contest);
     console.log(`✓ Found ${problemList.length} problems`);
+    const originalSize = problemList.length;
+
+    const done = await getReadyProblems(contest.id);
+    problemList = problemList.filter(p => !done.includes(p.name));
+    const filteredSize = problemList.length;
+
+    if (filteredSize != originalSize)
+        console.log(`  Skipped ${originalSize-filteredSize} problems because they're already downloaded`);
 
     // var TEST_LIMIT = 5;
 
@@ -237,7 +246,7 @@ export async function processContest(contest: Contest) {
             if (submList.length > 0) {
                 const submission = await downloadSubmissionCode(contest, submList[0]!);                    
                 const dirname = DIRNAMES_BY_YEARS ? submission.date.getFullYear() : contest.id;
-                const outPath = `out/${dirname}/${problem.name}.${submission.lang}`;
+                const outPath = `${OUTPUT_DIR}/${dirname}/${problem.name}.${submission.lang}`;
 
                 const content = generateHeadBlock(problem, contest, submission) + submission.code;
                 await Bun.write(outPath, content);

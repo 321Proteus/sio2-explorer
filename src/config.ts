@@ -17,6 +17,11 @@ export const CONTESTS: string[] = [
 export const BASE_URL: string = "https://szkopul.edu.pl";
 
 /**
+ * The output directory name, relative to the repository root (where src/ and .env live)
+ */
+export const OUTPUT_DIR = "out";
+
+/**
  * Whether or not to name output directories based on age of the submissions they contain.
  * If set to true, all submissions e.g. from year 2024 will land into a directory "2024".
  * If set to false, the directories will be named after the contests they belong to.

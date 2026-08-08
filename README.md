@@ -20,7 +20,6 @@ Built using the [OIOIOI API docs](https://szkopul.edu.pl/api/docs).
 ## To Do
  - Add more placeholders - plans include `%round`, `%status`, `%submcount`, `%submlimit`
  - Create a simple webserver to browse the problems and commit history
- - Make `%stmt` apply indentation to the whole paragraph - currently the parser adds a fixed two-space indent and the user-defined one is only applied to the first line
  - Implement redownloading submissions if the newly encountered one has a higher score
 
 ## Contributing

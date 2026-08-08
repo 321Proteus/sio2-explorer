@@ -71,10 +71,18 @@ export function generateHeadBlock(problem: Problem, contest: Contest, submission
         ["%author", process.env.SIO2_USERNAME ?? "Unknown"],
         ["%timestamp", submission.date.toISOString()],
         ["%score", submission.score],
-        ["%stmt", indent(problem.statement ?? "").trimEnd()]
+        ["%stmt", problem.statement ?? "".trimEnd()]
     ]);
 
     let fmt = COMMENT_FORMAT;
+
+    // %stmt special case for indent
+    let stmtIndex = fmt.indexOf("%stmt");
+    let stmtIndent = "";
+    while (fmt[stmtIndex--] !== '\n') stmtIndent += fmt[stmtIndex];
+
+    (placeholders.get("%stmt") as string).replace('\n', '\n' + stmtIndent);
+
     placeholders.forEach((v, k) => fmt = fmt.replaceAll(k, String(v)));
 
     var out = "";

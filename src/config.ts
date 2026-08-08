@@ -43,7 +43,7 @@ export const COMMIT_SEPARATE_DATE: boolean = true;
  *  %author       Platform username of the API key holder
  *  %timestamp    ISO 8601 submission filing timestamp
  *  %score        SIO2 submission rating per cent
- *  %stmt         The extracted/parsed problem statement, programmatically indented by two spaces
+ *  %stmt         The extracted/parsed problem statement, following the set indentation if multiline
  */
 export const COMMENT_FORMAT: string = `
   Task name: %fullname (%name)
@@ -51,5 +51,5 @@ export const COMMENT_FORMAT: string = `
   Submission date: %timestamp
   Score: %score
 
-%stmt
+  %stmt
 `

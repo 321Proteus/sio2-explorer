@@ -204,7 +204,7 @@ async function commitBuffer(buffer: CommitData[]) {
 
 }
 
-export async function processContest(contest: Contest) {
+export async function processContest(contest: Contest, recoveredProblems: Problem[]) {
   
     console.log(`\nProcessing contest "${contest.name}" (ID ${contest.id})`);
 
@@ -212,7 +212,17 @@ export async function processContest(contest: Contest) {
     let commitBufferList: CommitData[] = [];
     let currentDay = "";
 
-    let problemList = await fetchProblemList(contest);
+    let problemList: Problem[] = [];
+
+    try {
+        problemList = await fetchProblemList(contest);
+    } catch(err) {
+        if (recoveredProblems.length) {
+            console.log("  Error while fetching problem list, falling back to recovery");
+            problemList = recoveredProblems;
+        } else return;
+    }
+
     console.log(`✓ Found ${problemList.length} problems`);
     const originalSize = problemList.length;
 
@@ -278,7 +288,7 @@ export async function processContest(contest: Contest) {
         } catch (err) {
             errors++;
             if (err instanceof Error) {
-                console.error(`\n  Error during ${problem.name}:`, err.cause);
+                console.error(`\n✗ Error during ${problem.name}:`, err.cause);
                 if (err.cause == 429) {
                     throw new Error("Rate limit exceeded, stopping. Try again in a few hours", { cause: "ratelimit" });
                 }

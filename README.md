@@ -9,6 +9,7 @@ Built using the [OIOIOI API docs](https://szkopul.edu.pl/api/docs).
  - Supports incremental downloading, without re-querying unneeded files
  - Tracks submission history using `git add` / `commit` on the local repo
  - Generates configurable block comments documenting the submission details
+ - Includes a [Tampermonkey](https://www.tampermonkey.net/) script for recovering broken problem lists (Szkopul's `3a_2024_25` historically)
 
 ## Installation and Usage
   1. Make sure [Bun](https://bun.sh/) is installed on your machine
